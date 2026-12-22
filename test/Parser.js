@@ -3,6 +3,37 @@ import {compile, serialize, stringify} from "../index.js"
 const stylis = (declarations, selectors = '.user') => serialize(compile(`${selectors}{${declarations}}`), stringify)
 
 describe('Parser', () => {
+  for (const name of [
+    '@MEDIA (min-width:1px)',
+    '@SuPpOrTs(display:grid)',
+    '@CoNtAiNeR (min-width:1px)',
+    '@LaYeR theme',
+    '@DoCuMeNt url(foo)',
+    '@SCOPE (.foo)',
+    '@STARTING-STYLE'
+  ]) {
+    test(`nested case-insensitive at-rule: ${name}`, () => {
+      const ast = compile(`.Parent{${name}{color:Red;}}`)
+      expect(serialize(ast, stringify)).to.equal(`${name}{.Parent{color:Red;}}`)
+      expect(ast[1].type).to.equal(name.split(/[ (]/)[0])
+    })
+  }
+
+  test('nested mixed-case grouping chain', () => {
+    expect(stylis('@MEDIA (min-width:1px){@LaYeR theme{color:Red;}}', '.Parent')).to.equal('@MEDIA (min-width:1px){@LaYeR theme{.Parent{color:Red;}}}')
+  })
+
+  test('mixed-case at-rule and raw lexeme controls', () => {
+    expect(stylis('@mYCustom demo{color:Red;}', '.Parent')).to.equal('@mYCustom demo{.Parent{color:Red;}}')
+    expect(stylis('@-moz-document url(foo){color:Red;}', '.Parent')).to.equal('@-moz-document url(foo){.Parent{color:Red;}}')
+    expect(stylis('@-MOZ-DOCUMENT url(foo){color:Red;}', '.Parent')).to.equal('@-MOZ-DOCUMENT url(foo){color:Red;}')
+    expect(stylis('@MYSTERY theme{color:Red;}', '.Parent')).to.equal('@MYSTERY theme{color:Red;}')
+    expect(stylis('@Dоcument url(foo){color:Red;}', '.Parent')).to.equal('@Dоcument url(foo){color:Red;}')
+    expect(stylis('@media (min-width:1px){color:Red;}', '.Parent')).to.equal('@media (min-width:1px){.Parent{color:Red;}}')
+    expect(serialize(compile('@MEDIA (min-width:1px){.Parent{color:Red;}}'), stringify)).to.equal('@MEDIA (min-width:1px){.Parent{color:Red;}}')
+    expect(stylis('@KeyFrames Name{color:Red;}', '.Parent')).to.equal('@KeyFrames Name{color:Red;}')
+  })
+
   test('unnested', () => {
     expect(serialize(compile(`--foo:none;@supports{--bar:none;}`), stringify)).to.equal(`--foo:none;@supports{--bar:none;}`)
   })
