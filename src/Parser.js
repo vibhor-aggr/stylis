@@ -129,7 +129,7 @@ export function parse (value, root, parent, rule, rules, rulesets, pseudo, point
 									case 108:
 										if (charat(characters, 2) === 97) break
 									default:
-										offset = 0
+										if (!/^@(?:container|document|layer|media|scope|starting-style|supports)$/i.test(type)) offset = 0
 									// d(ocument) m(edia) s(upports)
 									case 100: case 109: case 115:
 								}
